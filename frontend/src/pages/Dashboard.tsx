@@ -112,16 +112,23 @@ const Dashboard = () => {
         <div className="flex flex-col flex-1">
           <header className="h-12 flex items-center border-b px-4">
             <SidebarTrigger className="mr-2" />
-            <h1 className="text-lg font-semibold">Innovation Starter Pack</h1>
+            <h1 className="text-lg font-semibold">AI Content Generator</h1>
           </header>
           
           <main ref={containerRef} className="flex-1 p-8 overflow-auto">
             <div className="max-w-7xl mx-auto">
               {/* Header */}
               <div className="mb-12">
-                <h1 className="text-4xl font-bold mb-4">Innovation Starter Pack</h1>
-                <p className="text-muted-foreground text-lg">
-                  Kickstart your innovation process with our comprehensive selection of predefined prompts.
+                <div className="flex flex-wrap items-center gap-3 mb-4">
+                  <h1 className="text-4xl font-bold">AI Content Generator</h1>
+                  <Badge variant="outline" className="border-primary/20 bg-primary/5 px-3 py-1">
+                    MERN + Gemini API
+                  </Badge>
+                </div>
+                <p className="max-w-3xl text-muted-foreground text-lg leading-relaxed">
+                  Developed an AI-powered platform that generates blogs and written content from user prompts using the Gemini API.
+                  Integrated an AI chatbot for interactive conversations and AI-generated responses, with REST APIs built using
+                  Node.js and Express.js for content generation and chatbot interactions.
                 </p>
               </div>
 

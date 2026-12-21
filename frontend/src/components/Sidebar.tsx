@@ -4,6 +4,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSearchHistoryContext } from '@/hooks/use-search-history';
+import { useAuth } from '@/hooks/use-auth';
+import type { HistoryItem } from '@/components/SearchHistory';
 import {
   Sidebar,
   SidebarContent,
@@ -33,7 +35,8 @@ export const AppSidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { open, setOpen } = useSidebar();
-  const { history, getRecentByType } = useSearchHistoryContext();
+  const { history } = useSearchHistoryContext();
+  const { user, logout } = useAuth();
   const collapsed = !open;
   const isDashboard = location.pathname === '/dashboard';
   const isChat = location.pathname === '/chat';
@@ -45,7 +48,7 @@ export const AppSidebar = () => {
   const recentHistory = history.slice(0, 5);
 
   // Handle history item click
-  const handleHistoryItemClick = (item: any) => {
+  const handleHistoryItemClick = (item: HistoryItem) => {
     switch (item.type) {
       case 'chat':
         navigate('/chat');
@@ -86,13 +89,13 @@ export const AppSidebar = () => {
           <div className="flex items-center gap-3">
             <Avatar className="w-8 h-8 bg-gradient-primary">
               <div className="w-full h-full rounded-full bg-gradient-primary flex items-center justify-center">
-                <span className="text-xs font-bold text-primary-foreground">I</span>
+                <span className="text-xs font-bold text-primary-foreground">A</span>
               </div>
             </Avatar>
             {!collapsed && (
               <div className="flex-1">
-                <p className="font-semibold text-sidebar-foreground">Intellisys</p>
-                <p className="text-xs text-muted-foreground">12 members</p>
+                <p className="font-semibold text-sidebar-foreground">AI Content Generator</p>
+                <p className="text-xs text-muted-foreground">Personal workspace</p>
               </div>
             )}
             <Button variant="ghost" size="sm" className="w-6 h-6 p-0">
@@ -218,7 +221,7 @@ export const AppSidebar = () => {
                   variant="ghost" 
                   size="sm" 
                   className="w-6 h-6 p-0"
-                  onClick={() => window.location.href = '/history'}
+                  onClick={() => navigate('/history')}
                 >
                   <Clock className="w-4 h-4" />
                 </Button>
@@ -241,7 +244,9 @@ export const AppSidebar = () => {
                     <div className="text-sm text-muted-foreground py-1 px-2">
                       <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4" />
-                        <span className="truncate">Recent activity will appear here</span>
+                        <span className="truncate">
+                          {user ? 'No saved activity yet' : 'Sign in to save and view history'}
+                        </span>
                       </div>
                     </div>
                   )}
@@ -256,18 +261,32 @@ export const AppSidebar = () => {
           <div className="flex items-center gap-3">
             <Avatar className="w-8 h-8 bg-gradient-primary">
               <div className="w-full h-full rounded-full bg-gradient-primary flex items-center justify-center">
-                <span className="text-xs font-bold text-primary-foreground">R</span>
+                <span className="text-xs font-bold text-primary-foreground">
+                  {user?.name.charAt(0).toUpperCase() || 'G'}
+                </span>
               </div>
             </Avatar>
             {!collapsed && (
               <div className="flex-1">
-                <p className="font-medium text-sidebar-foreground text-sm">Ryan Lee</p>
-                <p className="text-xs text-muted-foreground">Premium</p>
+                <p className="font-medium text-sidebar-foreground text-sm">{user?.name || 'Guest'}</p>
+                <p className="text-xs text-muted-foreground">
+                  {user?.email || 'History requires an account'}
+                </p>
               </div>
             )}
-            <Button variant="ghost" size="sm" className="w-6 h-6 p-0">
-              <Settings className="w-4 h-4" />
-            </Button>
+            {user ? (
+              <Button variant="ghost" size="sm" onClick={logout} className="px-2 text-xs">
+                Sign out
+              </Button>
+            ) : !collapsed ? (
+              <Button variant="ghost" size="sm" onClick={() => navigate('/login')} className="px-2 text-xs">
+                Sign in
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => navigate('/login')} className="w-6 h-6 p-0">
+                <Settings className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         </div>
       </SidebarContent>

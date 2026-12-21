@@ -53,9 +53,23 @@ PORT=5000
 MONGO_URI=mongodb+srv://rishi:<db_password>@cluster0.vgvkdlz.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
 GEMINI_API_KEY=your_gemini_api_key
 PEXELS_API_KEY=your_pexels_api_key
+JWT_SECRET=replace_with_a_random_secret_at_least_32_characters_long
+FRONTEND_URL=http://localhost:8080
 ```
 
-Replace `<db_password>` with your actual MongoDB password, `your_gemini_api_key` with your Google Gemini API key, and `your_pexels_api_key` with your Pexels API key.
+Replace `<db_password>` with your actual MongoDB password, `your_gemini_api_key` with your Google Gemini API key, and `your_pexels_api_key` with your Pexels API key. Set `JWT_SECRET` to a unique, random value of at least 32 characters, and set `FRONTEND_URL` to the deployed frontend origin when hosting outside localhost.
+
+### Accounts and History
+
+The dashboard and content-generation APIs remain available without signing in. Register or sign in to save and view personal activity history.
+
+- `POST /api/auth/register` — create an account with `{ "name", "email", "password" }` (password must be at least 8 characters)
+- `POST /api/auth/login` — sign in with `{ "email", "password" }`
+- `GET /api/history` — list the signed-in user's recent activity
+- `POST /api/history` — save `{ "type", "query" }` for the signed-in user
+- `DELETE /api/history` — clear the signed-in user's history
+
+History endpoints require `Authorization: Bearer <token>`. Passwords are hashed before storage; JWTs expire after seven days.
 
 ### 5. Get Images from Pexels
 

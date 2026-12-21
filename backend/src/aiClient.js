@@ -1,255 +1,265 @@
-// Function to generate content from file using Google Gemini API
+
+require("dotenv").config();
+
+const axios = require("axios");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+// ==========================================
+// GEMINI CONFIGURATION
+// ==========================================
+
+const apiKey = process.env.GEMINI_API_KEY;
+
+if (!apiKey) {
+  console.error("GEMINI_API_KEY is missing from .env file");
+}
+
+const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
+
+const MODEL_NAME = "gemini-2.5-flash";
+
+// Get Gemini model
+const getModel = () => {
+  if (!genAI) {
+    throw new Error("Gemini API key is missing");
+  }
+
+  return genAI.getGenerativeModel({
+    model: MODEL_NAME,
+    generationConfig: {
+      temperature: 0.7,
+      maxOutputTokens: 1000,
+    },
+  });
+};
+
+// ==========================================
+// GENERATE CONTENT
+// ==========================================
+
+exports.generateContent = async (topic, type) => {
+  try {
+    const model = getModel();
+
+    const result = await model.generateContent(
+      `Generate ${type} content about ${topic}. Make it detailed and well-structured.`
+    );
+
+    return result.response.text().trim();
+
+  } catch (error) {
+    console.error("Error generating content:", error.message);
+    throw new Error("Failed to generate content using AI");
+  }
+};
+
+// ==========================================
+// GENERATE CONTENT FROM FILE
+// ==========================================
+
 exports.generateContentFromFile = async (fileContent, type) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    const modelName = "models/gemini-1.5-flash";
-    const apiUrl = `https://generativelanguage.googleapis.com/v1/${modelName}:generateContent?key=${apiKey}`;
+    const model = getModel();
 
-    const requestData = {
-      contents: [
-        {
-          parts: [
-            {
-              text: `Generate ${type} content based on the following file:\n${fileContent}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 1000,
-      },
-    };
-
-    const response = await axios.post(apiUrl, requestData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (
-      response.data &&
-      response.data.candidates &&
-      response.data.candidates.length > 0
-    ) {
-      const content = response.data.candidates[0].content;
-      if (content.parts && content.parts.length > 0) {
-        return content.parts[0].text.trim();
-      }
-    }
-
-    throw new Error("Unexpected response format from Gemini API");
-  } catch (error) {
-    console.error(
-      "Error calling Google Gemini API with file:",
-      error.response ? error.response.data : error.message
+    const result = await model.generateContent(
+      `Generate ${type} content based on the following file:\n\n${fileContent}`
     );
+
+    return result.response.text().trim();
+
+  } catch (error) {
+    console.error("Error generating content from file:", error.message);
     throw new Error("Failed to generate content from file using AI");
   }
 };
-// Function to fetch images from Pexels API by category/keyword
+
+// ==========================================
+// GENERATE IMAGE DESCRIPTION
+// ==========================================
+
+exports.generateImage = async (prompt, base64Image) => {
+  try {
+    const model = getModel();
+
+    const parts = [
+      { text: prompt || "Describe this image in detail." }
+    ];
+
+    if (base64Image) {
+      // Support both raw base64 and data URL formats
+      let imageData = base64Image;
+      let mimeType = "image/png";
+
+      if (base64Image.startsWith("data:")) {
+        const matches = base64Image.match(
+          /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/
+        );
+
+        if (!matches) {
+          throw new Error("Invalid base64 image format");
+        }
+
+        mimeType = matches[1];
+        imageData = matches[2];
+      }
+
+      parts.push({
+        inlineData: {
+          mimeType,
+          data: imageData,
+        },
+      });
+    }
+
+    const result = await model.generateContent(parts);
+
+    return {
+      imageData: base64Image || "placeholder_image_data",
+      description: result.response.text().trim() || prompt,
+    };
+
+  } catch (error) {
+    console.error("Error generating image description:", error.message);
+    throw new Error("Failed to generate image using AI");
+  }
+};
+
+// ==========================================
+// FETCH IMAGES FROM PEXELS
+// ==========================================
+
 exports.getPexelsImages = async (category, perPage = 5) => {
   try {
-    const apiKey = process.env.PEXELS_API_KEY;
+    const pexelsApiKey = process.env.PEXELS_API_KEY;
+
+    if (!pexelsApiKey) {
+      throw new Error("PEXELS_API_KEY is missing from .env file");
+    }
+
     const apiUrl = `https://api.pexels.com/v1/search?query=${encodeURIComponent(
       category
     )}&per_page=${perPage}`;
 
     const response = await axios.get(apiUrl, {
       headers: {
-        Authorization: apiKey,
+        Authorization: pexelsApiKey,
       },
     });
 
-    // Return array of image URLs and metadata
     return response.data.photos.map((photo) => ({
       url: photo.src.medium,
       photographer: photo.photographer,
       alt: photo.alt,
     }));
+
   } catch (error) {
-    console.error("Error fetching images from Pexels:", error);
+    console.error(
+      "Error fetching images from Pexels:",
+      error.response?.data || error.message
+    );
+
     throw new Error("Failed to fetch images from Pexels");
   }
 };
-const axios = require("axios");
-const { GoogleGenerativeAI } = require("@google/generative-ai");
 
-// Initialize the Google Generative AI client
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// ==========================================
+// RATE LIMITING CONFIGURATION
+// ==========================================
 
-// Function to generate content using Google Gemini API
-exports.generateContent = async (topic, type) => {
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    const modelName = "models/gemini-1.5-flash"; // Using a model we confirmed works
-
-    const apiUrl = `https://generativelanguage.googleapis.com/v1/${modelName}:generateContent?key=${apiKey}`;
-
-    const requestData = {
-      contents: [
-        {
-          parts: [
-            {
-              text: `Generate ${type} content about ${topic}. Make it detailed and well-structured.`,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 1000,
-      },
-    };
-
-    const response = await axios.post(apiUrl, requestData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (
-      response.data &&
-      response.data.candidates &&
-      response.data.candidates.length > 0
-    ) {
-      const content = response.data.candidates[0].content;
-      if (content.parts && content.parts.length > 0) {
-        return content.parts[0].text.trim();
-      }
-    }
-
-    throw new Error("Unexpected response format from Gemini API");
-  } catch (error) {
-    console.error(
-      "Error calling Google Gemini API:",
-      error.response ? error.response.data : error.message
-    );
-    throw new Error("Failed to generate content using AI");
-  }
-};
-
-// Function to generate image using Google Gemini API
-exports.generateImage = async (prompt, base64Image) => {
-  try {
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
-
-    // Prepare the request for vision tasks
-    const result = await model.generateContent(
-      [
-        { text: prompt || "Describe this image" },
-        base64Image
-          ? { inlineData: { mimeType: "image/png", data: base64Image } }
-          : undefined,
-      ].filter(Boolean)
-    );
-
-    const response = await result.response;
-    const content = response.text();
-
-    // Return the description and optionally the image data
-    return {
-      imageData: base64Image || "placeholder_image_data",
-      description: content || prompt,
-    };
-  } catch (error) {
-    console.error("Error generating image:", error);
-    throw new Error("Failed to generate image using AI");
-  }
-};
-
-// Utility function for exponential backoff
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Rate limiting configuration
 let lastRequestTime = 0;
 let requestCount = 0;
-const MIN_REQUEST_INTERVAL = 5000; // 5 seconds between requests
+let quotaResetTime = Date.now();
+
+const MIN_REQUEST_INTERVAL = 5000;
 const MAX_REQUESTS_PER_MINUTE = 10;
-const QUOTA_RESET_INTERVAL = 60000; // 1 minute
+const QUOTA_RESET_INTERVAL = 60000;
 
-// Reset request count periodically
-setInterval(() => {
-  requestCount = 0;
-}, QUOTA_RESET_INTERVAL);
+// ==========================================
+// CHAT GENERATION
+// ==========================================
 
-// Function to extract retry delay from error
-const getRetryDelay = (error) => {
+async function generateChatInternal(message, retryCount = 0) {
   try {
-    const retryInfo = error.errorDetails?.find((d) =>
-      d["@type"]?.includes("RetryInfo")
-    );
-    if (retryInfo?.retryDelay) {
-      const seconds = parseInt(retryInfo.retryDelay.replace("s", ""));
-      return (seconds + 1) * 1000; // Convert to ms and add 1 second buffer
+    if (!message || !message.toString().trim()) {
+      return "Please enter a message.";
     }
-  } catch (e) {
-    console.error("Error parsing retry delay:", e);
-  }
-  return 20000; // Default to 20 seconds if we can't parse the delay
-};
 
-// Function to handle chat messages using Google Gemini API
-exports.generateChat = async (message, retryCount = 0) => {
-  try {
-    // Check quota
+    // Reset request count after one minute
+    if (Date.now() - quotaResetTime >= QUOTA_RESET_INTERVAL) {
+      requestCount = 0;
+      quotaResetTime = Date.now();
+    }
+
+    // Check request limit
     if (requestCount >= MAX_REQUESTS_PER_MINUTE) {
-      throw { status: 429, message: "Rate limit exceeded" };
+      return "You have reached the request limit. Please wait one minute and try again.";
     }
 
-    // Rate limiting
+    // Maintain minimum request interval
     const now = Date.now();
     const timeSinceLastRequest = now - lastRequestTime;
+
     if (timeSinceLastRequest < MIN_REQUEST_INTERVAL) {
       await wait(MIN_REQUEST_INTERVAL - timeSinceLastRequest);
     }
 
-    // Update rate limiting trackers
     lastRequestTime = Date.now();
     requestCount++;
 
-    const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash", // Use flash model instead of pro
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 500, // Further reduced token limit
-      },
-    });
+    const model = getModel();
 
     const chat = model.startChat({
       history: [],
       generationConfig: {
-        maxOutputTokens: 500,
         temperature: 0.7,
+        maxOutputTokens: 500,
         topP: 0.8,
         topK: 40,
       },
     });
 
-    const result = await chat.sendMessage(message);
-    const response = await result.response;
-    return response.text().trim();
+    const result = await chat.sendMessage(message.toString());
+
+    return result.response.text().trim();
+
   } catch (error) {
-    console.error("Error generating chat response:", error);
+    console.error(
+      "Error generating chat response:",
+      error.message || error
+    );
 
-    // Handle rate limiting errors
+    // Handle API rate limits
     if (error.status === 429 && retryCount < 2) {
-      // Reduced max retries
-      const retryDelay = error.errorDetails
-        ? getRetryDelay(error) // Use server-provided delay if available
-        : Math.max(20000, Math.pow(2, retryCount + 1) * 5000); // Minimum 20s, then exponential
+      const retryDelay = Math.max(
+        20000,
+        Math.pow(2, retryCount + 1) * 5000
+      );
 
-      console.log(`Rate limited. Retrying in ${retryDelay}ms...`);
+      console.log(`Rate limited. Retrying in ${retryDelay / 1000} seconds...`);
+
       await wait(retryDelay);
-      return this.generateChat(message, retryCount + 1);
+
+      return generateChatInternal(message, retryCount + 1);
     }
 
-    // If we've exceeded retries or it's a different error, provide a user-friendly response
     if (error.status === 429) {
-      return "I'm currently experiencing high demand. Please wait a few moments and try again. In the meantime, you can still use other features like content generation or image search.";
+      return "Gemini API is currently busy. Please wait a few moments and try again.";
     }
 
-    // For other errors, provide a more specific error message
-    return "I encountered an issue processing your message. Please try rephrasing your question or using simpler language.";
+    if (error.status === 404) {
+      return "Gemini model was not found. Please check your model configuration.";
+    }
+
+    if (error.status === 403 || error.status === 400) {
+      return "Gemini API rejected the request. Please check your API key and request settings.";
+    }
+
+    return "I encountered an issue processing your message. Please try again.";
   }
+}
+
+exports.generateChat = async (message, retryCount = 0) => {
+  return generateChatInternal(message, retryCount);
 };

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://smart-content-creation.onrender.com';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -8,6 +8,65 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('authToken');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}
+
+export const authService = {
+  async register(name: string, email: string, password: string): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>('/api/auth/register', { name, email, password });
+    return response.data;
+  },
+
+  async login(email: string, password: string): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>('/api/auth/login', { email, password });
+    return response.data;
+  },
+
+  async getCurrentUser(): Promise<AuthUser> {
+    const response = await api.get<{ user: AuthUser }>('/api/auth/me');
+    return response.data.user;
+  },
+};
+
+export interface HistoryResponse {
+  id: string;
+  type: 'search' | 'image' | 'content' | 'chat';
+  query: string;
+  timestamp: string;
+}
+
+export const historyService = {
+  async getAll(): Promise<HistoryResponse[]> {
+    const response = await api.get<HistoryResponse[]>('/api/history');
+    return response.data;
+  },
+
+  async add(item: Pick<HistoryResponse, 'type' | 'query'>): Promise<HistoryResponse> {
+    const response = await api.post<HistoryResponse>('/api/history', item);
+    return response.data;
+  },
+
+  async clear(): Promise<void> {
+    await api.delete('/api/history');
+  },
+};
 
 export interface ContentResponse {
   _id: string;

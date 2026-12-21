@@ -1,6 +1,7 @@
 // Fetch images from Pexels API by category
 exports.getPexelsImages = async (req, res) => {
   try {
+   
     const { category, perPage } = req.query;
     if (!category) {
       return res.status(400).json({ message: "Category is required" });

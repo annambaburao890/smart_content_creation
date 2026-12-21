@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { contentService } from '@/services/api';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { useSearchHistoryContext } from '@/hooks/use-search-history';
 
 interface PexelsImage {
   url: string;
@@ -17,6 +18,7 @@ export const ImageGenerator = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [images, setImages] = useState<PexelsImage[]>([]);
   const { toast } = useToast();
+  const { addToHistory } = useSearchHistoryContext();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +35,7 @@ export const ImageGenerator = () => {
     try {
       const response = await contentService.getPexelsImages(prompt, 12);
       setImages(response);
+      void addToHistory({ type: 'search', query: prompt });
       toast({
         title: 'Images Found',
         description: 'Successfully fetched images from Pexels.',
@@ -56,6 +59,7 @@ export const ImageGenerator = () => {
         imageUrl: image.url,
         content: `Image by ${image.photographer} on Pexels\nDescription: ${image.alt}`
       });
+      void addToHistory({ type: 'image', query: image.alt || prompt });
       
       toast({
         title: 'Image Saved',

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { contentService } from '@/services/api';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { useSearchHistoryContext } from '@/hooks/use-search-history';
 
 const contentTypes = [
   { value: 'blog', label: 'Blog Post' },
@@ -24,6 +25,7 @@ export const ContentGenerator = () => {
   const [generatedContent, setGeneratedContent] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { addToHistory } = useSearchHistoryContext();
 
   const handleTextSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +42,7 @@ export const ContentGenerator = () => {
     try {
       const response = await contentService.generateContent({ topic, type, content: undefined });
       setGeneratedContent(response.content);
+      void addToHistory({ type: 'content', query: topic });
       toast({
         title: 'Content Generated',
         description: 'Your content has been generated successfully!',
@@ -75,6 +78,7 @@ export const ContentGenerator = () => {
     try {
       const response = await contentService.generateContent(formData);
       setGeneratedContent(response.content);
+      void addToHistory({ type: 'content', query: response.topic });
       toast({
         title: 'Content Generated',
         description: 'Your content has been generated from the file successfully!',

@@ -19,6 +19,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { useSearchHistoryContext } from '@/hooks/use-search-history';
 
 const suggestedPrompts = [
   {
@@ -59,6 +60,7 @@ const Chat = () => {
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const { addToHistory } = useSearchHistoryContext();
   
   const containerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -89,6 +91,7 @@ const Chat = () => {
     try {
       const response = await contentService.sendMessage(message);
       setMessages(prev => [...prev, response]);
+      void addToHistory({ type: 'chat', query: message });
     } catch (error) {
       toast({
         title: 'Error',
@@ -107,7 +110,7 @@ const Chat = () => {
     }
   };
 
-  const usePrompt = (prompt: string) => {
+  const handleUsePrompt = (prompt: string) => {
     setMessage(prompt);
     inputRef.current?.focus();
   };
@@ -258,7 +261,7 @@ const Chat = () => {
                       {category.prompts.map((prompt, promptIndex) => (
                         <button
                           key={promptIndex}
-                          onClick={() => usePrompt(prompt)}
+                          onClick={() => handleUsePrompt(prompt)}
                           className="w-full p-2 text-left text-sm rounded-lg hover:bg-primary/10 transition-colors"
                         >
                           {prompt}
